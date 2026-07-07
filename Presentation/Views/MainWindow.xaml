@@ -1,0 +1,164 @@
+<Window x:Class="PriceMonitor.Presentation.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Price Monitor" Height="780" Width="1240"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing" StateChanged="Window_StateChanged"
+        Background="{StaticResource BrushBgBase}" Foreground="{StaticResource BrushTextPrimary}">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- Toolbar -->
+    <ToolBar Grid.Row="0" Background="{StaticResource BrushBgSurface}"
+             BorderBrush="{StaticResource BrushDivider}" BorderThickness="0,0,0,1"
+             Height="46" Margin="0">
+      <Button Content="⚙ Настройки" Command="{Binding SettingsCommand}"
+              Style="{StaticResource {x:Type Button}}" Margin="6,0,2,0"/>
+      <Separator Style="{StaticResource {x:Type Separator}}" Width="1" Height="20" Margin="4,0"/>
+      <Button Content="📥 Загрузить рынок" Command="{Binding LoadMarketCommand}"
+              Style="{StaticResource {x:Type Button}}"
+              IsEnabled="{Binding LoadButtonEnabled}" Margin="2,0,6,0"/>
+    </ToolBar>
+
+    <!-- Tabs -->
+    <TabControl Grid.Row="1" Margin="0" Padding="0"
+                Background="{StaticResource BrushBgBase}">
+      <TabItem Header="Оповещения">
+        <Grid Margin="20,16,20,12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+            <Button Content="➕ Добавить" Command="{Binding AddAlertCommand}" Width="120"/>
+          </StackPanel>
+
+          <DataGrid Grid.Row="1" ItemsSource="{Binding Alerts}"
+                    SelectedItem="{Binding SelectedAlert}"
+                    Background="{StaticResource BrushBgSurface}"
+                    RowBackground="{StaticResource BrushBgSurface}"
+                    AlternatingRowBackground="{StaticResource BrushBgBase}"
+                    ContextMenuOpening="DataGrid_ContextMenuOpening">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="✏ Изменить" Command="{Binding EditAlertCommand}"/>
+                <MenuItem Header="🗑 Удалить" Command="{Binding DeleteAlertCommand}"/>
+                <Separator/>
+                <MenuItem Header="🔁 Вкл/Выкл" Command="{Binding ToggleAlertCommand}"/>
+                <MenuItem Header="📌 Закрепить" Command="{Binding PinAlertCommand}"/>
+                <Separator/>
+                <MenuItem Header="Копировать ячейку" Click="CopyCell_Click"/>
+                <MenuItem Header="Копировать строку" Click="CopyRow_Click"/>
+              </ContextMenu>
+            </DataGrid.ContextMenu>
+            <DataGrid.Columns>
+              <DataGridCheckBoxColumn Header="Актив" Binding="{Binding Active}" Width="56"/>
+              <DataGridTextColumn Header="Тикер" Binding="{Binding Ticker}" Width="80"/>
+              <DataGridTextColumn Header="Название" Binding="{Binding DisplayName}" Width="*" MinWidth="140"/>
+              <DataGridTextColumn Header="Тип" Binding="{Binding DisplayType}" Width="76"/>
+              <DataGridTextColumn Header="Порог" Binding="{Binding Threshold, StringFormat=N2}" Width="96"/>
+              <DataGridTextColumn Header="Цена" Binding="{Binding DisplayLastPrice}" Width="96"/>
+              <DataGridTextColumn Header="Сравнение" Binding="{Binding DisplayComparison}" Width="80"/>
+              <DataGridTextColumn Header="Режим" Binding="{Binding DisplayMode}" Width="96"/>
+              <DataGridTextColumn Header="Сработало" Binding="{Binding DisplayLastTriggered}" Width="136"/>
+              <DataGridCheckBoxColumn Header="📌" Binding="{Binding Pinned}" Width="44"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Монитор">
+        <Grid Margin="20,16,20,12">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <!-- Filter Bar -->
+          <Border Grid.Row="0" Background="{StaticResource BrushBgSurface}"
+                  BorderBrush="{StaticResource BrushBorder}"
+                  BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,12">
+            <WrapPanel Orientation="Horizontal">
+              <TextBlock Text="Тип:" VerticalAlignment="Center" Margin="0,0,6,0"
+                         Foreground="{StaticResource BrushTextSecondary}" FontSize="12"/>
+              <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding FilterType}"
+                        Width="100" Margin="0,0,14,0"/>
+
+              <TextBlock Text="Акции:" VerticalAlignment="Center" Margin="0,0,6,0"
+                         Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
+                         Visibility="{Binding IsStockTypeVisible, Converter={StaticResource BoolToVisibility}}"/>
+              <ComboBox ItemsSource="{Binding StockTypeOptions}" SelectedItem="{Binding FilterStockType}"
+                        Width="140" Margin="0,0,14,0"
+                        Visibility="{Binding IsStockTypeVisible, Converter={StaticResource BoolToVisibility}}"/>
+
+              <TextBlock Text="Облигации:" VerticalAlignment="Center" Margin="0,0,6,0"
+                         Foreground="{StaticResource BrushTextSecondary}" FontSize="12"
+                         Visibility="{Binding IsBondCategoryVisible, Converter={StaticResource BoolToVisibility}}"/>
+              <ComboBox ItemsSource="{Binding BondCategoryOptions}" SelectedItem="{Binding FilterBondCategory}"
+                        Width="120" Margin="0,0,14,0"
+                        Visibility="{Binding IsBondCategoryVisible, Converter={StaticResource BoolToVisibility}}"/>
+
+              <TextBlock Text="Эшелон:" VerticalAlignment="Center" Margin="0,0,6,0"
+                         Foreground="{StaticResource BrushTextSecondary}" FontSize="12"/>
+              <ComboBox ItemsSource="{Binding TierOptions}" SelectedItem="{Binding FilterTier}"
+                        Width="120" Margin="0,0,14,0"/>
+
+              <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,6,0"
+                         Foreground="{StaticResource BrushTextSecondary}" FontSize="12"/>
+              <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                       Width="160" ToolTip="Поиск по тикеру, названию, ISIN"/>
+            </WrapPanel>
+          </Border>
+
+          <DataGrid Grid.Row="1" ItemsSource="{Binding MonitorView}"
+                    Background="{StaticResource BrushBgSurface}"
+                    RowBackground="{StaticResource BrushBgSurface}"
+                    AlternatingRowBackground="{StaticResource BrushBgBase}"
+                    ContextMenuOpening="DataGrid_ContextMenuOpening">
+            <DataGrid.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="Копировать ячейку" Click="CopyCell_Click"/>
+                <MenuItem Header="Копировать строку" Click="CopyRow_Click"/>
+              </ContextMenu>
+            </DataGrid.ContextMenu>
+            <DataGrid.Columns>
+              <DataGridCheckBoxColumn Header="📌" Binding="{Binding Pinned}" Width="44"/>
+              <DataGridTextColumn Header="Тикер" Binding="{Binding SecId}" Width="84"/>
+              <DataGridTextColumn Header="Название" Binding="{Binding ShortName}" Width="*" MinWidth="140"/>
+              <DataGridTextColumn Header="ISIN" Binding="{Binding Isin}" Width="124"/>
+              <DataGridTextColumn Header="Тип" Binding="{Binding AssetType}" Width="76"/>
+              <DataGridTextColumn Header="Цена" Binding="{Binding LastPrice, StringFormat=N2}" Width="96"/>
+              <DataGridTextColumn Header="Изм." Binding="{Binding Change, StringFormat=+0.00;-0.00;0}" Width="76"/>
+              <DataGridTextColumn Header="Эшелон" Binding="{Binding ListLevel}" Width="64"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
+      </TabItem>
+    </TabControl>
+
+    <!-- Status Bar -->
+    <StatusBar Grid.Row="2" Background="{StaticResource BrushBgSurface}"
+               BorderBrush="{StaticResource BrushDivider}" BorderThickness="0,1,0,0"
+               Height="34">
+      <StatusBarItem>
+        <TextBlock Text="{Binding LoadButtonText}" Foreground="{StaticResource BrushTextSecondary}"
+                   FontSize="11.5" Margin="12,0"/>
+      </StatusBarItem>
+      <Separator Style="{StaticResource {x:Type Separator}}" Width="1" Height="16" Margin="0"/>
+      <StatusBarItem>
+        <TextBlock Text="{Binding MarketCountText}" Foreground="{StaticResource BrushTextSecondary}"
+                   FontSize="11.5"/>
+      </StatusBarItem>
+      <Separator Style="{StaticResource {x:Type Separator}}" Width="1" Height="16" Margin="0"/>
+      <StatusBarItem HorizontalAlignment="Right">
+        <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource BrushTextSecondary}"
+                   FontSize="11.5" Margin="12,0"/>
+      </StatusBarItem>
+    </StatusBar>
+  </Grid>
+</Window>
